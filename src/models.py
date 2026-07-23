@@ -76,13 +76,20 @@ class WorkoutExercise(db.Model):
 
 
 class WorkoutSession(db.Model):
-    """A single execution/run-through of a workout. Phase 2 adds metrics columns here."""
+    """A single execution/run-through of a workout."""
     __tablename__ = 'workout_sessions'
 
     id = db.Column(db.Integer, primary_key=True)
     workout_id = db.Column(db.Integer, db.ForeignKey('workouts.id'), nullable=False)
     started_at = db.Column(db.DateTime, default=datetime.utcnow)
     ended_at = db.Column(db.DateTime, nullable=True)
+
+    # Set from the start-of-workout prompt. Expected values: "Graham" or
+    # "Emily", but not enforced as a DB-level enum by design.
+    performed_by = db.Column(db.String(20), nullable=True)
+    energy_level = db.Column(db.Integer, nullable=True)  # 1-5, from the start prompt
+    perceived_difficulty = db.Column(db.Integer, nullable=True)  # 1-5, from the wrap-up prompt
+    comments = db.Column(db.Text, nullable=True)
 
     round_checkins = db.relationship(
         'SessionRoundCheckin',

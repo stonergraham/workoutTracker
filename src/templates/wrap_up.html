@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}Workout Complete - Workout Tracker{% endblock %}
+
+{% block content %}
+<div class="prompt-wrap">
+    <h1 class="execute-title">{{ workout_session.workout.name }}</h1>
+
+    <form method="POST" action="{{ url_for('session_wrap_up_save', session_id=workout_session.id) }}">
+        <div class="prompt-section">
+            <h2>How hard was that?</h2>
+            <div class="prompt-options">
+                {% for n in range(1, 6) %}
+                <label class="prompt-option">
+                    <input type="radio" name="perceived_difficulty" value="{{ n }}" class="prompt-option-input">
+                    <span class="prompt-option-text">{{ n }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="prompt-section">
+            <h2>Comments</h2>
+            <textarea name="comments" class="prompt-textarea" rows="4"
+                      placeholder="Anything worth remembering about today?"></textarea>
+        </div>
+
+        <div class="prompt-actions">
+            <button type="submit" class="btn btn-primary btn-large">Save</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-large">Skip</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

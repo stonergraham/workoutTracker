@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Start {{ workout.name }} - Workout Tracker{% endblock %}
+
+{% block content %}
+<div class="prompt-wrap">
+    <h1 class="execute-title">{{ workout.name }}</h1>
+
+    <form method="POST" action="{{ url_for('workout_start', workout_id=workout.id) }}">
+        <div class="prompt-section">
+            <div class="page-header">
+                <h2>Who's working out?</h2>
+                <button type="submit" class="btn btn-secondary">Skip</button>
+            </div>
+            <div class="prompt-options">
+                <label class="prompt-option">
+                    <input type="radio" name="performed_by" value="Graham" class="prompt-option-input">
+                    <span class="prompt-option-text">Graham</span>
+                </label>
+                <label class="prompt-option">
+                    <input type="radio" name="performed_by" value="Emily" class="prompt-option-input">
+                    <span class="prompt-option-text">Emily</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="prompt-section">
+            <h2>Energy level going in?</h2>
+            <div class="prompt-options">
+                {% for n in range(1, 6) %}
+                <label class="prompt-option">
+                    <input type="radio" name="energy_level" value="{{ n }}" class="prompt-option-input">
+                    <span class="prompt-option-text">{{ n }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-large">Start Workout</button>
+    </form>
+</div>
+{% endblock %}

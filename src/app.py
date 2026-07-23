@@ -187,6 +187,28 @@ def _save_workout_from_form(workout=None):
 # WORKOUT EXECUTION ROUTES
 # ============================================================================
 
+def _parse_1_to_5(raw):
+    """Parse a '1'-'5' form value; returns None for missing/invalid input."""
+    if not raw:
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        return None
+    return value if 1 <= value <= 5 else None
+
+
+@app.route('/workouts/<int:workout_id>/start-prompt')
+@login_required
+def workout_start_prompt(workout_id):
+    workout = db.session.get(Workout, workout_id)
+    if workout is None:
+        flash('Workout not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    return render_template('start_prompt.html', workout=workout)
+
+
 @app.route('/workouts/<int:workout_id>/start', methods=['POST'])
 @login_required
 def workout_start(workout_id):
@@ -195,7 +217,12 @@ def workout_start(workout_id):
         flash('Workout not found', 'error')
         return redirect(url_for('workout_list'))
 
-    new_session = WorkoutSession(workout_id=workout.id, started_at=datetime.utcnow())
+    new_session = WorkoutSession(
+        workout_id=workout.id,
+        started_at=datetime.utcnow(),
+        performed_by=request.form.get('performed_by') or None,
+        energy_level=_parse_1_to_5(request.form.get('energy_level')),
+    )
     db.session.add(new_session)
     db.session.commit()
 
@@ -280,8 +307,33 @@ def session_end(session_id):
     workout_session.ended_at = datetime.utcnow()
     db.session.commit()
 
-    # Phase 2 will redirect here to a metrics/comments form instead
     flash('Workout complete!', 'success')
+    return redirect(url_for('session_wrap_up', session_id=workout_session.id))
+
+
+@app.route('/session/<int:session_id>/wrap-up')
+@login_required
+def session_wrap_up(session_id):
+    workout_session = db.session.get(WorkoutSession, session_id)
+    if workout_session is None:
+        flash('Session not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    return render_template('wrap_up.html', workout_session=workout_session)
+
+
+@app.route('/session/<int:session_id>/wrap-up', methods=['POST'])
+@login_required
+def session_wrap_up_save(session_id):
+    workout_session = db.session.get(WorkoutSession, session_id)
+    if workout_session is None:
+        flash('Session not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    workout_session.perceived_difficulty = _parse_1_to_5(request.form.get('perceived_difficulty'))
+    workout_session.comments = request.form.get('comments', '').strip() or None
+    db.session.commit()
+
     return redirect(url_for('dashboard'))
 
 

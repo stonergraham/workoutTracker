@@ -31,9 +31,7 @@
         </ul>
 
         <div class="card-actions">
-            <form method="POST" action="{{ url_for('workout_start', workout_id=workout.id) }}">
-                <button type="submit" class="btn btn-primary">Start</button>
-            </form>
+            <a href="{{ url_for('workout_start_prompt', workout_id=workout.id) }}" class="btn btn-primary">Start</a>
             <a href="{{ url_for('workout_edit', workout_id=workout.id) }}" class="btn btn-secondary">Edit</a>
             <form method="POST" action="{{ url_for('workout_archive', workout_id=workout.id) }}"
                   onsubmit="return confirm('Archive this workout?');">
