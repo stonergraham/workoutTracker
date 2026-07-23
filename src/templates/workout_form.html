@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if workout else 'New' }} Workout - Workout Tracker{% endblock %}
+
+{% block content %}
+<h1>{{ 'Edit' if workout else 'New' }} Workout</h1>
+
+<form method="POST" id="workout-form" class="workout-form">
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" required
+           value="{{ workout.name if workout else '' }}">
+
+    <label for="equipment_type">Equipment Type</label>
+    <select id="equipment_type" name="equipment_type">
+        <option value="standard" {{ 'selected' if not workout or workout.equipment_type == 'standard' }}>Standard</option>
+        <option value="bodyweight" {{ 'selected' if workout and workout.equipment_type == 'bodyweight' }}>Bodyweight</option>
+    </select>
+
+    <div id="sets-container"></div>
+
+    <button type="button" id="add-set-btn" class="btn btn-secondary">+ Add Set</button>
+
+    <input type="hidden" name="sets_json" id="sets_json">
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Workout</button>
+        <a href="{{ url_for('workout_list') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Build initial set data server-side into a plain JS structure
+var existingSets = [
+    {% if workout %}
+        {% for set in workout.sets %}
+        {
+            label: {{ set.label | tojson }},
+            default_rounds: {{ set.default_rounds }},
+            exercises: {{ (set.exercises | map(attribute='name') | list) | tojson }}
+        }{{ "," if not loop.last }}
+        {% endfor %}
+    {% endif %}
+];
+
+var setsContainer = document.getElementById('sets-container');
+var addSetBtn = document.getElementById('add-set-btn');
+var form = document.getElementById('workout-form');
+
+function createExerciseRow(name) {
+    var row = document.createElement('div');
+    row.className = 'exercise-row';
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'exercise-input';
+    input.placeholder = 'Exercise name';
+    input.value = name || '';
+    row.appendChild(input);
+
+    var removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-danger btn-small';
+    removeBtn.textContent = 'Remove';
+    removeBtn.onclick = function () {
+        row.parentNode.removeChild(row);
+    };
+    row.appendChild(removeBtn);
+
+    return row;
+}
+
+function createSetBlock(setData) {
+    setData = setData || { label: 'Set ' + String.fromCharCode(65 + setsContainer.children.length), default_rounds: 3, exercises: ['', '', ''] };
+
+    var block = document.createElement('div');
+    block.className = 'set-block';
+
+    var labelRow = document.createElement('div');
+    labelRow.className = 'set-block-header';
+
+    var labelInput = document.createElement('input');
+    labelInput.type = 'text';
+    labelInput.className = 'set-label-input';
+    labelInput.value = setData.label;
+    labelRow.appendChild(labelInput);
+
+    var roundsLabel = document.createElement('label');
+    roundsLabel.textContent = 'Default rounds:';
+    labelRow.appendChild(roundsLabel);
+
+    var roundsInput = document.createElement('input');
+    roundsInput.type = 'number';
+    roundsInput.min = '1';
+    roundsInput.max = '10';
+    roundsInput.className = 'rounds-input';
+    roundsInput.value = setData.default_rounds;
+    labelRow.appendChild(roundsInput);
+
+    var removeSetBtn = document.createElement('button');
+    removeSetBtn.type = 'button';
+    removeSetBtn.className = 'btn btn-danger btn-small';
+    removeSetBtn.textContent = 'Remove Set';
+    removeSetBtn.onclick = function () {
+        block.parentNode.removeChild(block);
+    };
+    labelRow.appendChild(removeSetBtn);
+
+    block.appendChild(labelRow);
+
+    var exercisesDiv = document.createElement('div');
+    exercisesDiv.className = 'exercises-list';
+
+    var exercises = setData.exercises && setData.exercises.length ? setData.exercises : ['', '', ''];
+    for (var i = 0; i < exercises.length; i++) {
+        exercisesDiv.appendChild(createExerciseRow(exercises[i]));
+    }
+    block.appendChild(exercisesDiv);
+
+    var addExerciseBtn = document.createElement('button');
+    addExerciseBtn.type = 'button';
+    addExerciseBtn.className = 'btn btn-secondary btn-small';
+    addExerciseBtn.textContent = '+ Add Exercise';
+    addExerciseBtn.onclick = function () {
+        exercisesDiv.appendChild(createExerciseRow(''));
+    };
+    block.appendChild(addExerciseBtn);
+
+    return block;
+}
+
+// Populate existing sets, or start with two blank sets (Set A / Set B) for a new workout
+if (existingSets.length > 0) {
+    for (var s = 0; s < existingSets.length; s++) {
+        setsContainer.appendChild(createSetBlock(existingSets[s]));
+    }
+} else {
+    setsContainer.appendChild(createSetBlock({ label: 'Set A', default_rounds: 3, exercises: ['', '', ''] }));
+    setsContainer.appendChild(createSetBlock({ label: 'Set B', default_rounds: 3, exercises: ['', '', ''] }));
+}
+
+addSetBtn.onclick = function () {
+    setsContainer.appendChild(createSetBlock());
+};
+
+form.onsubmit = function () {
+    var sets = [];
+    var setBlocks = setsContainer.getElementsByClassName('set-block');
+
+    for (var i = 0; i < setBlocks.length; i++) {
+        var block = setBlocks[i];
+        var label = block.getElementsByClassName('set-label-input')[0].value;
+        var rounds = block.getElementsByClassName('rounds-input')[0].value;
+        var exerciseInputs = block.getElementsByClassName('exercise-input');
+
+        var exercises = [];
+        for (var j = 0; j < exerciseInputs.length; j++) {
+            if (exerciseInputs[j].value.replace(/^\s+|\s+$/g, '') !== '') {
+                exercises.push(exerciseInputs[j].value);
+            }
+        }
+
+        sets.push({
+            label: label,
+            default_rounds: parseInt(rounds, 10) || 3,
+            exercises: exercises
+        });
+    }
+
+    document.getElementById('sets_json').value = JSON.stringify(sets);
+    return true;
+};
+</script>
+{% endblock %}

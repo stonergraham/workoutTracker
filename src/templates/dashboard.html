@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Workout Tracker{% endblock %}
+
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="dashboard-tiles">
+    <a href="{{ url_for('workout_list') }}" class="tile">
+        <h2>Workout Library</h2>
+        <p>Browse and start a workout</p>
+    </a>
+
+    <div class="tile tile-disabled">
+        <h2>History</h2>
+        <p>Coming in Phase 2</p>
+    </div>
+</div>
+{% endblock %}

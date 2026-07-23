@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Workouts - Workout Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Workout Library</h1>
+    <a href="{{ url_for('workout_new') }}" class="btn btn-primary">+ New Workout</a>
+</div>
+
+<div class="filter-bar">
+    <a href="{{ url_for('workout_list') }}"
+       class="filter-pill {{ 'active' if not equipment_filter }}">All</a>
+    <a href="{{ url_for('workout_list', equipment_type='standard') }}"
+       class="filter-pill {{ 'active' if equipment_filter == 'standard' }}">Standard</a>
+    <a href="{{ url_for('workout_list', equipment_type='bodyweight') }}"
+       class="filter-pill {{ 'active' if equipment_filter == 'bodyweight' }}">Bodyweight</a>
+</div>
+
+{% if workouts %}
+<div class="workout-grid">
+    {% for workout in workouts %}
+    <div class="workout-card">
+        <h2>{{ workout.name }}</h2>
+        <span class="badge badge-{{ workout.equipment_type }}">{{ workout.equipment_type }}</span>
+
+        <ul class="set-summary">
+            {% for set in workout.sets %}
+            <li>{{ set.label }}: {{ set.exercises|length }} exercises &times; {{ set.default_rounds }} rounds</li>
+            {% endfor %}
+        </ul>
+
+        <div class="card-actions">
+            <form method="POST" action="{{ url_for('workout_start', workout_id=workout.id) }}">
+                <button type="submit" class="btn btn-primary">Start</button>
+            </form>
+            <a href="{{ url_for('workout_edit', workout_id=workout.id) }}" class="btn btn-secondary">Edit</a>
+            <form method="POST" action="{{ url_for('workout_archive', workout_id=workout.id) }}"
+                  onsubmit="return confirm('Archive this workout?');">
+                <button type="submit" class="btn btn-danger">Archive</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="empty-state">No workouts yet. Create your first one to get started.</p>
+{% endif %}
+{% endblock %}

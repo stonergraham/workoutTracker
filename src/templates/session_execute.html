@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ workout.name }} - Workout Tracker{% endblock %}
+
+{% block content %}
+<div class="execute-wrap">
+    <div class="timer-bar">
+        <span id="timer-display" class="timer-display">00:00</span>
+        <div class="timer-controls">
+            <button id="timer-start" class="btn btn-primary btn-large">Start</button>
+            <button id="timer-pause" class="btn btn-secondary btn-large" disabled>Pause</button>
+            <button id="timer-end" class="btn btn-danger btn-large">End Workout</button>
+        </div>
+    </div>
+
+    <h1 class="execute-title">{{ workout.name }}</h1>
+
+    {% for set in workout.sets %}
+    <section class="execute-set">
+        <h2>{{ set.label }}</h2>
+
+        <ul class="execute-exercise-list">
+            {% for exercise in set.exercises %}
+            <li>{{ exercise.name }}</li>
+            {% endfor %}
+        </ul>
+
+        <div class="round-checkboxes" data-set-id="{{ set.id }}">
+            {% for round_num in range(1, set.default_rounds + 1) %}
+            <label class="round-checkbox-label">
+                <input type="checkbox"
+                       class="round-checkbox"
+                       data-set-id="{{ set.id }}"
+                       data-round="{{ round_num }}"
+                       {{ 'checked disabled' if round_num in checked_rounds.get(set.id, []) }}>
+                Round {{ round_num }}
+            </label>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+</div>
+
+<form id="end-session-form" method="POST"
+      action="{{ url_for('session_end', session_id=workout_session.id) }}"
+      style="display: none;"></form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Plain XMLHttpRequest used throughout (not fetch) for compatibility with
+// older Safari versions (e.g. iPad Mini on iOS 9.3.5), which don't support fetch.
+
+var SESSION_ID = {{ workout_session.id }};
+
+// ---- Round checkbox handling ----
+var checkboxes = document.getElementsByClassName('round-checkbox');
+for (var i = 0; i < checkboxes.length; i++) {
+    checkboxes[i].addEventListener('change', function (e) {
+        var checkbox = e.target;
+        if (!checkbox.checked) {
+            // Write-once: if somehow unchecked client-side, just re-check it.
+            // No delete endpoint exists for checkins by design.
+            checkbox.checked = true;
+            return;
+        }
+
+        var setId = checkbox.getAttribute('data-set-id');
+        var round = checkbox.getAttribute('data-round');
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/session/' + SESSION_ID + '/checkin', true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 200) {
+                    checkbox.disabled = true;
+                } else {
+                    checkbox.checked = false;
+                    alert('Could not save that check-in. Please try again.');
+                }
+            }
+        };
+        xhr.send(JSON.stringify({ workout_set_id: parseInt(setId, 10), round_number: parseInt(round, 10) }));
+    });
+}
+
+// ---- Timer ----
+var timerDisplay = document.getElementById('timer-display');
+var startBtn = document.getElementById('timer-start');
+var pauseBtn = document.getElementById('timer-pause');
+var endBtn = document.getElementById('timer-end');
+
+var elapsedSeconds = 0;
+var timerInterval = null;
+var isRunning = false;
+
+function formatTime(totalSeconds) {
+    var minutes = Math.floor(totalSeconds / 60);
+    var seconds = totalSeconds % 60;
+    var mm = (minutes < 10 ? '0' : '') + minutes;
+    var ss = (seconds < 10 ? '0' : '') + seconds;
+    return mm + ':' + ss;
+}
+
+function tick() {
+    elapsedSeconds += 1;
+    timerDisplay.textContent = formatTime(elapsedSeconds);
+}
+
+startBtn.onclick = function () {
+    if (isRunning) return;
+    isRunning = true;
+    timerInterval = setInterval(tick, 1000);
+    startBtn.disabled = true;
+    pauseBtn.disabled = false;
+};
+
+pauseBtn.onclick = function () {
+    if (!isRunning) return;
+    isRunning = false;
+    clearInterval(timerInterval);
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+};
+
+endBtn.onclick = function () {
+    if (confirm('End this workout?')) {
+        clearInterval(timerInterval);
+        document.getElementById('end-session-form').submit();
+    }
+};
+</script>
+{% endblock %}

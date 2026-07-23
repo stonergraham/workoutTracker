@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Workout Tracker{% endblock %}
+
+{% block content %}
+<div class="login-wrap">
+    <h1>Workout Tracker</h1>
+    <form method="POST" action="{{ url_for('login') }}" class="login-form">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autofocus required>
+        <button type="submit" class="btn btn-primary">Log In</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,275 @@
+"""
+Workout Tracker - Main Application
+Pass 1: App setup, login/logout routes.
+Pass 2: Workout Library routes (list, add, edit, archive).
+Pass 3: Workout Execution routes (start session, check round, end session).
+"""
+
+import json
+from datetime import datetime
+from functools import wraps
+from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
+
+from config import Config
+from models import db, Workout, WorkoutSet, WorkoutExercise, WorkoutSession, SessionRoundCheckin
+
+app = Flask(__name__)
+app.config.from_object(Config)
+
+db.init_app(app)
+
+with app.app_context():
+    db.create_all()
+
+# Hash the configured app password once at startup for comparison at login time.
+# (APP_PASSWORD in .env is stored as plain text since it's a single shared
+# passphrase you set yourself, not a per-user credential; hashing it here
+# just avoids comparing plain strings directly in the login route.)
+_APP_PASSWORD_HASH = generate_password_hash(
+    app.config['APP_PASSWORD'], method='pbkdf2:sha256'
+)
+
+
+def login_required(view):
+    """Redirect to login if the session isn't authenticated."""
+    @wraps(view)
+    def wrapped_view(*args, **kwargs):
+        if not session.get('logged_in'):
+            return redirect(url_for('login'))
+        return view(*args, **kwargs)
+    return wrapped_view
+
+
+# ============================================================================
+# AUTHENTICATION ROUTES
+# ============================================================================
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if session.get('logged_in'):
+        return redirect(url_for('dashboard'))
+
+    if request.method == 'POST':
+        entered_password = request.form.get('password', '')
+
+        if check_password_hash(_APP_PASSWORD_HASH, entered_password):
+            session['logged_in'] = True
+            session.permanent = True
+            return redirect(url_for('dashboard'))
+
+        flash('Incorrect password', 'error')
+
+    return render_template('login.html')
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
+# ============================================================================
+# DASHBOARD
+# ============================================================================
+
+@app.route('/')
+@login_required
+def dashboard():
+    return render_template('dashboard.html')
+
+
+# ============================================================================
+# WORKOUT LIBRARY ROUTES
+# ============================================================================
+
+@app.route('/workouts')
+@login_required
+def workout_list():
+    equipment_filter = request.args.get('equipment_type')  # 'standard', 'bodyweight', or None
+
+    query = Workout.query.filter_by(archived=False)
+    if equipment_filter:
+        query = query.filter_by(equipment_type=equipment_filter)
+
+    workouts = query.order_by(Workout.name).all()
+    return render_template('workout_list.html', workouts=workouts, equipment_filter=equipment_filter)
+
+
+@app.route('/workouts/new', methods=['GET', 'POST'])
+@login_required
+def workout_new():
+    if request.method == 'POST':
+        _save_workout_from_form()
+        return redirect(url_for('workout_list'))
+
+    return render_template('workout_form.html', workout=None)
+
+
+@app.route('/workouts/<int:workout_id>/edit', methods=['GET', 'POST'])
+@login_required
+def workout_edit(workout_id):
+    workout = db.session.get(Workout, workout_id)
+    if workout is None or workout.archived:
+        flash('Workout not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    if request.method == 'POST':
+        _save_workout_from_form(workout=workout)
+        return redirect(url_for('workout_list'))
+
+    return render_template('workout_form.html', workout=workout)
+
+
+@app.route('/workouts/<int:workout_id>/archive', methods=['POST'])
+@login_required
+def workout_archive(workout_id):
+    workout = db.session.get(Workout, workout_id)
+    if workout is None:
+        flash('Workout not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    workout.archived = True
+    db.session.commit()
+    flash(f'"{workout.name}" archived', 'success')
+    return redirect(url_for('workout_list'))
+
+
+def _save_workout_from_form(workout=None):
+    """
+    Shared create/update logic for the workout editor.
+    Expects: name, equipment_type, and a 'sets_json' hidden field built by the
+    editor's JS, structured as:
+    [{"label": "Set A", "default_rounds": 3, "exercises": ["...", "...", "..."]}, ...]
+    """
+    name = request.form.get('name', '').strip()
+    equipment_type = request.form.get('equipment_type', 'standard')
+    sets_data = json.loads(request.form.get('sets_json', '[]'))
+
+    if workout is None:
+        workout = Workout(name=name, equipment_type=equipment_type)
+        db.session.add(workout)
+    else:
+        workout.name = name
+        workout.equipment_type = equipment_type
+        # Clear existing sets/exercises; cascade handles orphaned exercises
+        for existing_set in list(workout.sets):
+            db.session.delete(existing_set)
+        db.session.flush()
+
+    db.session.flush()  # ensures workout.id exists for new workouts
+
+    for set_order, set_data in enumerate(sets_data):
+        workout_set = WorkoutSet(
+            workout_id=workout.id,
+            label=set_data.get('label', f'Set {set_order + 1}'),
+            order=set_order,
+            default_rounds=int(set_data.get('default_rounds', 3)),
+        )
+        db.session.add(workout_set)
+        db.session.flush()
+
+        for ex_order, ex_name in enumerate(set_data.get('exercises', [])):
+            if not ex_name.strip():
+                continue
+            db.session.add(WorkoutExercise(
+                workout_set_id=workout_set.id,
+                order=ex_order,
+                name=ex_name.strip(),
+            ))
+
+    db.session.commit()
+    flash(f'"{workout.name}" saved', 'success')
+
+
+# ============================================================================
+# WORKOUT EXECUTION ROUTES
+# ============================================================================
+
+@app.route('/workouts/<int:workout_id>/start', methods=['POST'])
+@login_required
+def workout_start(workout_id):
+    workout = db.session.get(Workout, workout_id)
+    if workout is None:
+        flash('Workout not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    new_session = WorkoutSession(workout_id=workout.id, started_at=datetime.utcnow())
+    db.session.add(new_session)
+    db.session.commit()
+
+    return redirect(url_for('session_execute', session_id=new_session.id))
+
+
+@app.route('/session/<int:session_id>')
+@login_required
+def session_execute(session_id):
+    workout_session = db.session.get(WorkoutSession, session_id)
+    if workout_session is None:
+        flash('Session not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    # Build a quick lookup of which rounds are already checked, per set
+    checked_rounds = {}
+    for checkin in workout_session.round_checkins:
+        checked_rounds.setdefault(checkin.workout_set_id, []).append(checkin.round_number)
+
+    return render_template(
+        'session_execute.html',
+        workout_session=workout_session,
+        workout=workout_session.workout,
+        checked_rounds=checked_rounds,
+    )
+
+
+@app.route('/session/<int:session_id>/checkin', methods=['POST'])
+@login_required
+def session_checkin(session_id):
+    """
+    XHR endpoint (called from the execution page's JS) to record a round
+    checkbox event. Write-once: no corresponding delete/edit endpoint.
+    """
+    workout_session = db.session.get(WorkoutSession, session_id)
+    if workout_session is None:
+        return jsonify({'error': 'Session not found'}), 404
+
+    data = request.get_json(force=True)
+    workout_set_id = data.get('workout_set_id')
+    round_number = data.get('round_number')
+
+    if workout_set_id is None or round_number is None:
+        return jsonify({'error': 'workout_set_id and round_number are required'}), 400
+
+    checkin = SessionRoundCheckin(
+        session_id=workout_session.id,
+        workout_set_id=workout_set_id,
+        round_number=round_number,
+        checked_at=datetime.utcnow(),
+    )
+    db.session.add(checkin)
+    db.session.commit()
+
+    return jsonify({
+        'success': True,
+        'checked_at': checkin.checked_at.isoformat(),
+    })
+
+
+@app.route('/session/<int:session_id>/end', methods=['POST'])
+@login_required
+def session_end(session_id):
+    workout_session = db.session.get(WorkoutSession, session_id)
+    if workout_session is None:
+        flash('Session not found', 'error')
+        return redirect(url_for('workout_list'))
+
+    workout_session.ended_at = datetime.utcnow()
+    db.session.commit()
+
+    # Phase 2 will redirect here to a metrics/comments form instead
+    flash('Workout complete!', 'success')
+    return redirect(url_for('dashboard'))
+
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=3001, debug=True)
