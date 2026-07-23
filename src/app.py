@@ -210,6 +210,10 @@ def session_execute(session_id):
         flash('Session not found', 'error')
         return redirect(url_for('workout_list'))
 
+    if workout_session.ended_at is not None:
+        flash('That workout has already ended', 'error')
+        return redirect(url_for('dashboard'))
+
     # Build a quick lookup of which rounds are already checked, per set
     checked_rounds = {}
     for checkin in workout_session.round_checkins:
