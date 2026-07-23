@@ -101,6 +101,9 @@ class SessionRoundCheckin(db.Model):
     Write-once: created when checked, never edited or deleted once the session is logged.
     """
     __tablename__ = 'session_round_checkins'
+    __table_args__ = (
+        db.UniqueConstraint('session_id', 'workout_set_id', 'round_number', name='uq_checkin_once'),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
     session_id = db.Column(db.Integer, db.ForeignKey('workout_sessions.id'), nullable=False)

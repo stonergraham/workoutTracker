@@ -10,6 +10,7 @@ from datetime import datetime
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy.exc import IntegrityError
 
 from config import Config
 from models import db, Workout, WorkoutSet, WorkoutExercise, WorkoutSession, SessionRoundCheckin
@@ -247,7 +248,16 @@ def session_checkin(session_id):
         checked_at=datetime.utcnow(),
     )
     db.session.add(checkin)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Already checked in (e.g. a retried request) - treat as success, write-once still holds.
+        db.session.rollback()
+        checkin = SessionRoundCheckin.query.filter_by(
+            session_id=workout_session.id,
+            workout_set_id=workout_set_id,
+            round_number=round_number,
+        ).first()
 
     return jsonify({
         'success': True,
