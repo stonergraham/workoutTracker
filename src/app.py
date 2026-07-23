@@ -8,12 +8,16 @@ Pass 3: Workout Execution routes (start session, check round, end session).
 import json
 from datetime import datetime
 from functools import wraps
+from types import SimpleNamespace
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy.exc import IntegrityError
 
 from config import Config
-from models import db, Workout, WorkoutSet, WorkoutExercise, WorkoutSession, SessionRoundCheckin
+from models import (
+    db, Workout, WorkoutSet, WorkoutExercise, WorkoutSession,
+    SessionSet, SessionExercise, SessionRoundCheckin,
+)
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -224,6 +228,28 @@ def workout_start(workout_id):
         energy_level=_parse_1_to_5(request.form.get('energy_level')),
     )
     db.session.add(new_session)
+    db.session.flush()  # ensures new_session.id exists for the snapshot below
+
+    # Freeze the workout's current structure onto the session. From here on,
+    # execution and history read only this copy - editing the live workout
+    # template later has no effect on it.
+    for workout_set in workout.sets:
+        session_set = SessionSet(
+            session_id=new_session.id,
+            label=workout_set.label,
+            order=workout_set.order,
+            default_rounds=workout_set.default_rounds,
+        )
+        db.session.add(session_set)
+        db.session.flush()
+
+        for exercise in workout_set.exercises:
+            db.session.add(SessionExercise(
+                session_set_id=session_set.id,
+                order=exercise.order,
+                name=exercise.name,
+            ))
+
     db.session.commit()
 
     return redirect(url_for('session_execute', session_id=new_session.id))
@@ -244,12 +270,21 @@ def session_execute(session_id):
     # Build a quick lookup of which rounds are already checked, per set
     checked_rounds = {}
     for checkin in workout_session.round_checkins:
-        checked_rounds.setdefault(checkin.workout_set_id, []).append(checkin.round_number)
+        checked_rounds.setdefault(checkin.session_set_id, []).append(checkin.round_number)
+
+    # session_execute.html expects a `workout` with .name and .sets (each set
+    # with .label/.id/.default_rounds/.exercises[].name) - hand it the
+    # session's own frozen snapshot instead of the live workout, unchanged
+    # shape, so the template needs no edits.
+    workout_view = SimpleNamespace(
+        name=workout_session.workout.name,
+        sets=workout_session.session_sets,
+    )
 
     return render_template(
         'session_execute.html',
         workout_session=workout_session,
-        workout=workout_session.workout,
+        workout=workout_view,
         checked_rounds=checked_rounds,
     )
 
@@ -260,21 +295,26 @@ def session_checkin(session_id):
     """
     XHR endpoint (called from the execution page's JS) to record a round
     checkbox event. Write-once: no corresponding delete/edit endpoint.
+
+    The JSON payload key is still `workout_set_id` on the wire (the page's
+    XHR/JS is untouched here) - it actually carries a SessionSet id now,
+    since data-set-id in the template is rendered from the session's own
+    snapshot sets, not the live WorkoutSet rows.
     """
     workout_session = db.session.get(WorkoutSession, session_id)
     if workout_session is None:
         return jsonify({'error': 'Session not found'}), 404
 
     data = request.get_json(force=True)
-    workout_set_id = data.get('workout_set_id')
+    session_set_id = data.get('workout_set_id')
     round_number = data.get('round_number')
 
-    if workout_set_id is None or round_number is None:
+    if session_set_id is None or round_number is None:
         return jsonify({'error': 'workout_set_id and round_number are required'}), 400
 
     checkin = SessionRoundCheckin(
         session_id=workout_session.id,
-        workout_set_id=workout_set_id,
+        session_set_id=session_set_id,
         round_number=round_number,
         checked_at=datetime.utcnow(),
     )
@@ -286,7 +326,7 @@ def session_checkin(session_id):
         db.session.rollback()
         checkin = SessionRoundCheckin.query.filter_by(
             session_id=workout_session.id,
-            workout_set_id=workout_set_id,
+            session_set_id=session_set_id,
             round_number=round_number,
         ).first()
 

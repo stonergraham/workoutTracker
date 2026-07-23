@@ -52,11 +52,6 @@ class WorkoutSet(db.Model):
         order_by='WorkoutExercise.order',
         cascade='all, delete-orphan'
     )
-    round_checkins = db.relationship(
-        'SessionRoundCheckin',
-        backref='workout_set',
-        cascade='all, delete-orphan'
-    )
 
     def __repr__(self):
         return f'<WorkoutSet {self.label} (workout_id={self.workout_id})>'
@@ -97,9 +92,58 @@ class WorkoutSession(db.Model):
         order_by='SessionRoundCheckin.checked_at',
         cascade='all, delete-orphan'
     )
+    session_sets = db.relationship(
+        'SessionSet',
+        backref='session',
+        order_by='SessionSet.order',
+        cascade='all, delete-orphan'
+    )
 
     def __repr__(self):
         return f'<WorkoutSession {self.id} workout_id={self.workout_id}>'
+
+
+class SessionSet(db.Model):
+    """
+    A frozen copy of a WorkoutSet, made when the session starts. Execution
+    and history read from here, never from the live WorkoutSet - so editing
+    a workout's template later can't alter or erase a past session's record.
+    """
+    __tablename__ = 'session_sets'
+
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.Integer, db.ForeignKey('workout_sessions.id'), nullable=False)
+    label = db.Column(db.String(50), nullable=False)
+    order = db.Column(db.Integer, nullable=False, default=0)
+    default_rounds = db.Column(db.Integer, nullable=False, default=3)
+
+    exercises = db.relationship(
+        'SessionExercise',
+        backref='session_set',
+        order_by='SessionExercise.order',
+        cascade='all, delete-orphan'
+    )
+    round_checkins = db.relationship(
+        'SessionRoundCheckin',
+        backref='session_set',
+        cascade='all, delete-orphan'
+    )
+
+    def __repr__(self):
+        return f'<SessionSet {self.label} (session_id={self.session_id})>'
+
+
+class SessionExercise(db.Model):
+    """A frozen copy of a WorkoutExercise, scoped to one SessionSet."""
+    __tablename__ = 'session_exercises'
+
+    id = db.Column(db.Integer, primary_key=True)
+    session_set_id = db.Column(db.Integer, db.ForeignKey('session_sets.id'), nullable=False)
+    order = db.Column(db.Integer, nullable=False, default=0)
+    name = db.Column(db.String(150), nullable=False)
+
+    def __repr__(self):
+        return f'<SessionExercise {self.name}>'
 
 
 class SessionRoundCheckin(db.Model):
@@ -109,14 +153,14 @@ class SessionRoundCheckin(db.Model):
     """
     __tablename__ = 'session_round_checkins'
     __table_args__ = (
-        db.UniqueConstraint('session_id', 'workout_set_id', 'round_number', name='uq_checkin_once'),
+        db.UniqueConstraint('session_id', 'session_set_id', 'round_number', name='uq_checkin_once'),
     )
 
     id = db.Column(db.Integer, primary_key=True)
     session_id = db.Column(db.Integer, db.ForeignKey('workout_sessions.id'), nullable=False)
-    workout_set_id = db.Column(db.Integer, db.ForeignKey('workout_sets.id'), nullable=False)
+    session_set_id = db.Column(db.Integer, db.ForeignKey('session_sets.id'), nullable=False)
     round_number = db.Column(db.Integer, nullable=False)  # 1, 2, 3...
     checked_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
-        return f'<SessionRoundCheckin session={self.session_id} set={self.workout_set_id} round={self.round_number}>'
+        return f'<SessionRoundCheckin session={self.session_id} set={self.session_set_id} round={self.round_number}>'
