@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(xattr -l data/workouts.db)",
+      "Bash(sqlite3 data/workouts.db \"insert into workouts \\(name, equipment_type\\) values \\('perm-test','standard'\\);\")",
+      "Bash(sqlite3 data/workouts.db \"delete from workouts where name='perm-test';\")",
+      "Bash(ps -o pid,lstart,command -p 10314,10552)",
+      "Bash(curl -s -o /dev/null -w 'login: %{http_code}\\\\n' -c /private/tmp/claude-501/-Users-grahamstoner-projects-workout-tracker/92563d56-a0c8-4af8-88e9-c4c8a698cff5/scratchpad/cookies2.txt -X POST __TRACKED_VAR__/login --data-urlencode password=gstoner)",
+      "Bash(sqlite3 /Users/grahamstoner/projects/workout-tracker/data/workouts.db \"select id from workouts limit 1;\")",
+      "Bash(curl -s -i -b /private/tmp/claude-501/-Users-grahamstoner-projects-workout-tracker/92563d56-a0c8-4af8-88e9-c4c8a698cff5/scratchpad/cookies2.txt -X POST __TRACKED_VAR__/workouts/__TRACKED_VAR__/start)",
+      "Bash(sqlite3 data/workouts.db \"insert into workout_sessions \\(workout_id, started_at\\) values \\(1, datetime\\('now'\\)\\);\")",
+      "Bash(sqlite3 data/workouts.db \"select * from workout_sessions;\")",
+      "Bash(sqlite3 data/workouts.db \"delete from workout_sessions;\")",
+      "Bash(sqlite3 data/workouts.db \"PRAGMA query_only;\")",
+      "Bash(kill -9 10314 10552)",
+      "Bash(curl -s -o /dev/null -w 'login: %{http_code}\\\\n' -c /private/tmp/claude-501/-Users-grahamstoner-projects-workout-tracker/92563d56-a0c8-4af8-88e9-c4c8a698cff5/scratchpad/cookies3.txt -X POST __TRACKED_VAR__/login --data-urlencode password=gstoner)",
+      "Bash(curl -s -i -b /private/tmp/claude-501/-Users-grahamstoner-projects-workout-tracker/92563d56-a0c8-4af8-88e9-c4c8a698cff5/scratchpad/cookies3.txt -X POST __TRACKED_VAR__/workouts/1/start)",
+      "Bash(kill -9 11811)",
+      "Bash(sqlite3 data/workouts.db \"delete from session_round_checkins; delete from workout_sessions;\")",
+      "Bash(kill -9 11814)"
+    ]
+  }
+}
