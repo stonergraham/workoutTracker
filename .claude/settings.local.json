@@ -80,7 +80,13 @@
       "Bash(git checkout *)",
       "Bash(git merge *)",
       "Bash(git update-index *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(docker --version)",
+      "Bash(docker compose *)",
+      "Read(//Applications/**)",
+      "Read(//usr/local/bin/**)",
+      "Read(//Users/grahamstoner/**)",
+      "Bash(kill -9 20724 20729 20730)"
     ]
   }
 }
