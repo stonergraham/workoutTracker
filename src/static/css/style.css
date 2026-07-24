@@ -481,12 +481,25 @@ body {
 }
 
 .tally-item {
+    display: block;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 12px;
     padding: 12px 20px;
     text-align: center;
     min-width: 90px;
+    text-decoration: none;
+    color: var(--color-text);
+}
+
+.tally-item.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: white;
+}
+
+.tally-item.active .tally-label {
+    color: rgba(255, 255, 255, 0.85);
 }
 
 .tally-count {
@@ -523,9 +536,17 @@ body {
     white-space: nowrap;
 }
 
-.history-table td:last-child {
+.history-table td.history-comments {
     white-space: normal;
     min-width: 200px;
+}
+
+.history-table td.history-actions {
+    white-space: nowrap;
+}
+
+.history-table td.history-actions form {
+    margin: 0;
 }
 
 .history-table th {

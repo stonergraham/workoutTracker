@@ -381,35 +381,73 @@ def session_wrap_up_save(session_id):
 # HISTORY
 # ============================================================================
 
+def _performed_by_bucket(workout_session):
+    return workout_session.performed_by if workout_session.performed_by in ('Graham', 'Emily') else 'Unspecified'
+
+
 @app.route('/history')
 @login_required
 def history():
-    sessions = (
+    all_sessions = (
         WorkoutSession.query
         .filter(WorkoutSession.ended_at.isnot(None))
         .order_by(WorkoutSession.started_at.desc())
         .all()
     )
 
+    # Tally always reflects the full unfiltered set, regardless of what's shown below.
     tally = {'Graham': 0, 'Emily': 0, 'Unspecified': 0}
+    for s in all_sessions:
+        tally[_performed_by_bucket(s)] += 1
+    total = len(all_sessions)
+
+    performed_by_filter = request.args.get('performed_by')
+    if performed_by_filter not in ('Graham', 'Emily', 'Unspecified'):
+        performed_by_filter = None
+
+    sessions = all_sessions if performed_by_filter is None else [
+        s for s in all_sessions if _performed_by_bucket(s) == performed_by_filter
+    ]
+
     rows = []
     for s in sessions:
-        performed_by = s.performed_by if s.performed_by in ('Graham', 'Emily') else 'Unspecified'
-        tally[performed_by] += 1
-
         total_seconds = int((s.ended_at - s.started_at).total_seconds())
         minutes, seconds = divmod(total_seconds, 60)
 
         rows.append({
+            'id': s.id,
             'workout_name': s.workout.name,
             'started_at_display': s.started_at.strftime('%b %-d, %Y, %-I:%M %p'),
-            'performed_by': performed_by,
+            'performed_by': _performed_by_bucket(s),
             'duration_display': f'{minutes}m {seconds}s',
             'perceived_difficulty': s.perceived_difficulty,
             'comments': s.comments,
         })
 
-    return render_template('history.html', rows=rows, tally=tally, total=len(sessions))
+    return render_template(
+        'history.html',
+        rows=rows,
+        tally=tally,
+        total=total,
+        performed_by_filter=performed_by_filter,
+    )
+
+
+@app.route('/session/<int:session_id>/delete', methods=['POST'])
+@login_required
+def session_delete(session_id):
+    workout_session = db.session.get(WorkoutSession, session_id)
+    if workout_session is None:
+        flash('Session not found', 'error')
+    else:
+        db.session.delete(workout_session)
+        db.session.commit()
+        flash('Session deleted', 'success')
+
+    performed_by_filter = request.form.get('performed_by_filter')
+    if performed_by_filter in ('Graham', 'Emily', 'Unspecified'):
+        return redirect(url_for('history', performed_by=performed_by_filter))
+    return redirect(url_for('history'))
 
 
 if __name__ == '__main__':

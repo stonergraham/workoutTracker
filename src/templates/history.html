@@ -6,22 +6,26 @@
 <h1>History</h1>
 
 <div class="tally-row">
-    <div class="tally-item">
+    <a href="{{ url_for('history', performed_by='Graham') }}"
+       class="tally-item {{ 'active' if performed_by_filter == 'Graham' }}">
         <span class="tally-count">{{ tally['Graham'] }}</span>
         <span class="tally-label">Graham</span>
-    </div>
-    <div class="tally-item">
+    </a>
+    <a href="{{ url_for('history', performed_by='Emily') }}"
+       class="tally-item {{ 'active' if performed_by_filter == 'Emily' }}">
         <span class="tally-count">{{ tally['Emily'] }}</span>
         <span class="tally-label">Emily</span>
-    </div>
-    <div class="tally-item">
+    </a>
+    <a href="{{ url_for('history', performed_by='Unspecified') }}"
+       class="tally-item {{ 'active' if performed_by_filter == 'Unspecified' }}">
         <span class="tally-count">{{ tally['Unspecified'] }}</span>
         <span class="tally-label">Unspecified</span>
-    </div>
-    <div class="tally-item">
+    </a>
+    <a href="{{ url_for('history') }}"
+       class="tally-item {{ 'active' if not performed_by_filter }}">
         <span class="tally-count">{{ total }}</span>
         <span class="tally-label">Total</span>
-    </div>
+    </a>
 </div>
 
 {% if rows %}
@@ -35,6 +39,7 @@
                 <th>Duration</th>
                 <th>Difficulty</th>
                 <th>Comments</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -45,7 +50,7 @@
                 <td>{{ row.performed_by }}</td>
                 <td>{{ row.duration_display }}</td>
                 <td>{{ row.perceived_difficulty ~ '/5' if row.perceived_difficulty else '-' }}</td>
-                <td>
+                <td class="history-comments">
                     {% if row.comments %}
                         {% if row.comments|length > 100 %}
                         <details>
@@ -58,6 +63,15 @@
                     {% else %}
                     <span class="text-muted">-</span>
                     {% endif %}
+                </td>
+                <td class="history-actions">
+                    <form method="POST" action="{{ url_for('session_delete', session_id=row.id) }}"
+                          onsubmit="return confirm('Delete this workout session? This cannot be undone.');">
+                        {% if performed_by_filter %}
+                        <input type="hidden" name="performed_by_filter" value="{{ performed_by_filter }}">
+                        {% endif %}
+                        <button type="submit" class="btn btn-danger btn-small">Delete</button>
+                    </form>
                 </td>
             </tr>
             {% endfor %}
