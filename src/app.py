@@ -377,5 +377,40 @@ def session_wrap_up_save(session_id):
     return redirect(url_for('dashboard'))
 
 
+# ============================================================================
+# HISTORY
+# ============================================================================
+
+@app.route('/history')
+@login_required
+def history():
+    sessions = (
+        WorkoutSession.query
+        .filter(WorkoutSession.ended_at.isnot(None))
+        .order_by(WorkoutSession.started_at.desc())
+        .all()
+    )
+
+    tally = {'Graham': 0, 'Emily': 0, 'Unspecified': 0}
+    rows = []
+    for s in sessions:
+        performed_by = s.performed_by if s.performed_by in ('Graham', 'Emily') else 'Unspecified'
+        tally[performed_by] += 1
+
+        total_seconds = int((s.ended_at - s.started_at).total_seconds())
+        minutes, seconds = divmod(total_seconds, 60)
+
+        rows.append({
+            'workout_name': s.workout.name,
+            'started_at_display': s.started_at.strftime('%b %-d, %Y, %-I:%M %p'),
+            'performed_by': performed_by,
+            'duration_display': f'{minutes}m {seconds}s',
+            'perceived_difficulty': s.perceived_difficulty,
+            'comments': s.comments,
+        })
+
+    return render_template('history.html', rows=rows, tally=tally, total=len(sessions))
+
+
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=3001, debug=True)

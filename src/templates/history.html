@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}History - Workout Tracker{% endblock %}
+
+{% block content %}
+<h1>History</h1>
+
+<div class="tally-row">
+    <div class="tally-item">
+        <span class="tally-count">{{ tally['Graham'] }}</span>
+        <span class="tally-label">Graham</span>
+    </div>
+    <div class="tally-item">
+        <span class="tally-count">{{ tally['Emily'] }}</span>
+        <span class="tally-label">Emily</span>
+    </div>
+    <div class="tally-item">
+        <span class="tally-count">{{ tally['Unspecified'] }}</span>
+        <span class="tally-label">Unspecified</span>
+    </div>
+    <div class="tally-item">
+        <span class="tally-count">{{ total }}</span>
+        <span class="tally-label">Total</span>
+    </div>
+</div>
+
+{% if rows %}
+<div class="history-table-wrap">
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Workout</th>
+                <th>By</th>
+                <th>Duration</th>
+                <th>Difficulty</th>
+                <th>Comments</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.started_at_display }}</td>
+                <td>{{ row.workout_name }}</td>
+                <td>{{ row.performed_by }}</td>
+                <td>{{ row.duration_display }}</td>
+                <td>{{ row.perceived_difficulty ~ '/5' if row.perceived_difficulty else '-' }}</td>
+                <td>
+                    {% if row.comments %}
+                        {% if row.comments|length > 100 %}
+                        <details>
+                            <summary>{{ row.comments[:100] }}&hellip;</summary>
+                            {{ row.comments }}
+                        </details>
+                        {% else %}
+                        {{ row.comments }}
+                        {% endif %}
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty-state">No completed workouts yet.</p>
+{% endif %}
+{% endblock %}
