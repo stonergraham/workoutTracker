@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hilly 10K — Speed Plan</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="10K Plan">
+<meta name="theme-color" content="#28331F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF0E5;
+    --paper-raised:#F6F7F0;
+    --ink:#232922;
+    --ink-soft:#5B6558;
+    --line:#CDD1BE;
+    --pine:#33472C;
+    --pine-deep:#1F2E19;
+    --clay:#A8451F;
+    --clay-soft:#E7C9B8;
+    --teal:#1E5865;
+    --teal-soft:#CFE1E1;
+    --gold:#A97A1F;
+    --done:#8B9B82;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 18px;}
+
+  /* ---- Top bar ---- */
+  .topbar{
+    position:sticky; top:0; z-index:20;
+    background:rgba(238,240,229,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:10px 18px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .topbar .brand{
+    font-family:'Fraunces', serif; font-weight:600; font-size:15px; letter-spacing:0.01em;
+  }
+  .topbar .chip{
+    font-family:'IBM Plex Mono', monospace; font-size:11px;
+    background:var(--pine); color:var(--paper-raised);
+    padding:4px 9px; border-radius:20px; white-space:nowrap;
+  }
+
+  /* ---- Hero / elevation signature ---- */
+  .hero{padding:22px 0 6px;}
+  .hero h1{
+    font-family:'Fraunces', serif; font-weight:700; font-size:clamp(28px,7vw,38px);
+    line-height:1.05; margin:0 0 4px; letter-spacing:-0.01em;
+  }
+  .hero .sub{
+    color:var(--ink-soft); font-size:14.5px; margin:0 0 18px;
+  }
+  .hero .sub b{color:var(--ink); font-weight:600;}
+
+  .profile-card{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 14px 10px;
+    margin-bottom:22px;
+  }
+  .profile-card svg{width:100%; height:auto; display:block;}
+  .profile-caption{
+    display:flex; justify-content:space-between; align-items:baseline;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .profile-caption .now{color:var(--clay); font-weight:600;}
+
+  /* ---- Section labels ---- */
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--ink-soft); margin:0 0 8px;
+  }
+
+  /* ---- Current week callout ---- */
+  .current-card{
+    background:var(--pine); color:var(--paper-raised);
+    border-radius:var(--radius);
+    padding:18px 18px 16px;
+    margin-bottom:28px;
+    position:relative;
+    overflow:hidden;
+  }
+  .current-card::before{
+    content:"";
+    position:absolute; right:-30px; top:-30px; width:140px; height:140px;
+    background:radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
+  }
+  .current-card .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.08em;
+    text-transform:uppercase; opacity:0.75; margin-bottom:6px;
+  }
+  .current-card h2{
+    font-family:'Fraunces', serif; font-weight:600; font-size:22px; margin:0 0 4px;
+  }
+  .current-card .dates{font-size:13px; opacity:0.8; margin-bottom:14px;}
+  .current-card .session{
+    font-family:'IBM Plex Mono', monospace; font-size:13.5px; line-height:1.6;
+    background:rgba(0,0,0,0.16); border-radius:10px; padding:12px 13px;
+    margin-bottom:10px;
+  }
+  .current-card .purpose{font-size:13.5px; opacity:0.9; line-height:1.5;}
+
+  /* ---- Pace table ---- */
+  .pace-card{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 16px 6px; margin-bottom:28px;
+  }
+  table.paces{width:100%; border-collapse:collapse; font-size:13.5px;}
+  table.paces th{
+    text-align:left; font-family:'IBM Plex Mono', monospace; font-size:10.5px;
+    text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft);
+    padding-bottom:8px; font-weight:500;
+  }
+  table.paces td{
+    padding:9px 0; border-top:1px solid var(--line);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  table.paces td.zone-name{font-family:'IBM Plex Sans', sans-serif; font-weight:500;}
+  table.paces .dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px;}
+  .vdot-note{font-size:12px; color:var(--ink-soft); padding:10px 0 8px; line-height:1.5;}
+
+  /* ---- Week list ---- */
+  details.week{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:10px; overflow:hidden;
+  }
+  details.week[open]{border-color:var(--pine);}
+  details.week summary{
+    list-style:none; cursor:pointer;
+    padding:13px 16px; display:flex; align-items:center; gap:12px;
+  }
+  details.week summary::-webkit-details-marker{display:none;}
+  .wk-num{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft);
+    min-width:38px;
+  }
+  .wk-title-block{flex:1; min-width:0;}
+  .wk-title{font-weight:600; font-size:14.5px;}
+  .wk-dates{font-size:11.5px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;}
+  .wk-status{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase;
+    letter-spacing:0.05em; padding:3px 8px; border-radius:20px; white-space:nowrap;
+  }
+  .wk-status.done{background:var(--done); color:var(--paper-raised);}
+  .wk-status.current{background:var(--clay); color:var(--paper-raised);}
+  .wk-status.upcoming{background:transparent; color:var(--ink-soft); border:1px solid var(--line);}
+  .wk-chevron{
+    font-size:14px; color:var(--ink-soft); transition:transform 0.2s ease;
+  }
+  details.week[open] .wk-chevron{transform:rotate(90deg);}
+  .wk-body{
+    padding:0 16px 16px 66px; font-size:13.5px; line-height:1.55;
+  }
+  .wk-body .session{
+    font-family:'IBM Plex Mono', monospace; font-size:13px;
+    background:var(--paper); border:1px solid var(--line); border-radius:9px;
+    padding:10px 12px; margin-bottom:8px;
+  }
+  .wk-body .purpose{color:var(--ink-soft);}
+
+  /* ---- Footer ---- */
+  .foot{
+    margin-top:30px; padding-top:18px; border-top:1px solid var(--line);
+    font-size:12px; color:var(--ink-soft); line-height:1.6;
+  }
+  .foot b{color:var(--ink);}
+
+  @media (max-width:380px){
+    .wk-body{padding-left:16px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Hilly 10K Plan</div>
+  <div class="chip" id="countdownChip">—</div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>Race day, mapped out.</h1>
+    <p class="sub">One speed workout a week, <b>Aug 10 → Oct 31, 2026</b>. Built from your mile TT — <b>VDOT 44.3</b>.</p>
+
+    <div class="profile-card">
+      <svg viewBox="0 0 1000 170" preserveAspectRatio="none" id="profileSvg">
+        <defs>
+          <linearGradient id="fillGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#33472C" stop-opacity="0.28"/>
+            <stop offset="100%" stop-color="#33472C" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <polygon id="profileFill" fill="url(#fillGrad)" points=""></polygon>
+        <polyline id="profileLine" fill="none" stroke="#33472C" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points=""></polyline>
+        <circle id="profileDot" r="7" fill="#A8451F" stroke="#F6F7F0" stroke-width="2.5"/>
+      </svg>
+      <div class="profile-caption">
+        <span>Aug 10</span>
+        <span class="now" id="profileNow">today</span>
+        <span>Oct 31 · race</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="eyebrow">This week</div>
+  <div class="current-card" id="currentCard">
+    <!-- filled by JS -->
+  </div>
+
+  <div class="eyebrow">Training paces</div>
+  <div class="pace-card">
+    <table class="paces">
+      <thead>
+        <tr><th>Zone</th><th>Pace</th><th>Use</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="zone-name"><span class="dot" style="background:#5B7C99"></span>Easy (E)</td><td>8:55–9:45/mi</td><td>Weekly base runs</td></tr>
+        <tr><td class="zone-name"><span class="dot" style="background:#A97A1F"></span>Threshold (T)</td><td>~7:33/mi</td><td>Cruise / tempo</td></tr>
+        <tr><td class="zone-name"><span class="dot" style="background:#1E5865"></span>Interval (I)</td><td>~6:57/mi</td><td>3–5 min VO2max reps</td></tr>
+        <tr><td class="zone-name"><span class="dot" style="background:#A8451F"></span>Repetition (R)</td><td>6:15–6:20/mi</td><td>Short reps, hills</td></tr>
+      </tbody>
+    </table>
+    <div class="vdot-note">10K equivalent (flat): ~47:00–47:30 · pace by <b>effort</b> on hills, not literal number.</div>
+  </div>
+
+  <div class="eyebrow">Full schedule</div>
+  <div id="weekList"></div>
+
+  <div class="foot">
+    <div><b>Race:</b> Saturday, October 31, 2026 · hilly 10K</div>
+    <div><b>Runner:</b> 45M · ~1000–1300 mi/yr base · 5 runs/wk</div>
+    <div><b>VDOT 44.3</b> confirmed via 1-mile TT (6:30, Aug 11, 2026)</div>
+    <div style="margin-top:8px;">Tap a week to expand it. This page works from your phone's home screen — no app needed.</div>
+  </div>
+
+</div>
+
+<script>
+const RACE_DATE = new Date(2026, 9, 31); // Oct 31 2026
+const START_DATE = new Date(2026, 7, 10); // Aug 10 2026
+
+const weeks = [
+  {n:1, start:"2026-08-10", end:"2026-08-16", title:"Hill Repeats", session:"6–8 x 60 sec hard uphill\njog/walk down · full recovery", purpose:"Introduce hill-specific strength and economy before load increases."},
+  {n:2, start:"2026-08-17", end:"2026-08-23", title:"Short Speed (R pace)", session:"10–12 x 400m @ 6:15–6:20/mi\n400m easy jog recovery", purpose:"Leg turnover, neuromuscular sharpness, reintroduce true fast running."},
+  {n:3, start:"2026-08-24", end:"2026-08-30", title:"Cruise Intervals (T pace)", session:"4 x 1 mile @ ~7:33/mi\n2–3 min easy jog between", purpose:"Lactate threshold — the engine that matters most for a 10K."},
+  {n:4, start:"2026-08-31", end:"2026-09-06", title:"Hill Repeats (extended)", session:"6–8 x 2 min hard uphill\neasy jog down recovery", purpose:"Longer hill strength stimulus; still sub-maximal on rest."},
+  {n:5, start:"2026-09-07", end:"2026-09-13", title:"VO2max Intervals (I pace)", session:"5–6 x 1000m @ ~6:57/mi\njog recovery ≈ rep time (~4:10)", purpose:"Build aerobic power / VO2max — biggest engine work of the block."},
+  {n:6, start:"2026-09-14", end:"2026-09-20", title:"Tempo Run (continuous)", session:"20–25 min continuous @ ~7:33/mi\n10–15 min WU/CD", purpose:"Sustained threshold endurance — mimics late-race grinding."},
+  {n:7, start:"2026-09-21", end:"2026-09-27", title:"Race-Pace Intervals", session:"3–4 x 1 mile @ 10K effort (~7:35/mi flat)\n2 min jog recovery", purpose:"Dial in the rhythm and breathing pattern you'll actually race at."},
+  {n:8, start:"2026-09-28", end:"2026-10-04", title:"Hilly Tempo", session:"15–20 min continuous @ T-pace effort\nover hilliest terrain available", purpose:"Race-specific: hold effort, not pace, on climbs — the key skill for a hilly 10K."},
+  {n:9, start:"2026-10-05", end:"2026-10-11", title:"Race-Pace Long Intervals", session:"2 x 2 miles @ 10K pace (~7:35/mi flat)\n3 min jog recovery", purpose:"Specific endurance at goal effort — biggest quality volume of the block."},
+  {n:10, start:"2026-10-12", end:"2026-10-18", title:"Sharpening", session:"6–8 x 300m @ 6:15–6:20/mi\n+ 4 x 20 sec strides", purpose:"Shift toward speed and freshness; volume begins tapering."},
+  {n:11, start:"2026-10-19", end:"2026-10-25", title:"Pre-Taper Tune-Up", session:"4 x 800m @ 10K pace + strides\n2 min jog recovery", purpose:"Last real quality session — confirm race pace feels controlled."},
+  {n:12, start:"2026-10-26", end:"2026-10-31", title:"Taper / Race Week", session:"No hard workout · easy runs trimmed ~40–50%\noptional 4–6 x 20 sec strides Tue/Wed · rest Thu/Fri", purpose:"Race Saturday, October 31."},
+];
+
+function parseDate(s){ const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); }
+function fmt(d){ return d.toLocaleDateString('en-US',{month:'short', day:'numeric'}); }
+
+const today = new Date();
+today.setHours(0,0,0,0);
+
+// countdown chip
+const msPerDay = 86400000;
+const daysToRace = Math.round((RACE_DATE - today)/msPerDay);
+const chip = document.getElementById('countdownChip');
+if(daysToRace > 0){ chip.textContent = daysToRace + "d to race"; }
+else if(daysToRace === 0){ chip.textContent = "Race day"; }
+else { chip.textContent = "Race complete"; }
+
+// determine week status
+function weekStatus(w){
+  const s = parseDate(w.start), e = parseDate(w.end);
+  if(today > e) return "done";
+  if(today >= s && today <= e) return "current";
+  return "upcoming";
+}
+
+// render current-week card
+const current = weeks.find(w => weekStatus(w) === "current") || weeks[weeks.length-1];
+const cc = document.getElementById('currentCard');
+const cs = parseDate(current.start), ce = parseDate(current.end);
+cc.innerHTML = `
+  <div class="tag">Week ${current.n} of 12</div>
+  <h2>${current.title}</h2>
+  <div class="dates">${fmt(cs)} – ${fmt(ce)}</div>
+  <div class="session">${current.session.replace(/\n/g,"<br>")}</div>
+  <div class="purpose">${current.purpose}</div>
+`;
+
+// render full week list
+const list = document.getElementById('weekList');
+weeks.forEach(w => {
+  const status = weekStatus(w);
+  const s = parseDate(w.start), e = parseDate(w.end);
+  const det = document.createElement('details');
+  det.className = 'week';
+  if(status === 'current') det.open = true;
+  det.innerHTML = `
+    <summary>
+      <div class="wk-num">W${w.n}</div>
+      <div class="wk-title-block">
+        <div class="wk-title">${w.title}</div>
+        <div class="wk-dates">${fmt(s)} – ${fmt(e)}</div>
+      </div>
+      <div class="wk-status ${status}">${status === 'done' ? 'Done' : status === 'current' ? 'Now' : 'Ahead'}</div>
+      <div class="wk-chevron">▸</div>
+    </summary>
+    <div class="wk-body">
+      <div class="session">${w.session.replace(/\n/g,"<br>")}</div>
+      <div class="purpose">${w.purpose}</div>
+    </div>
+  `;
+  list.appendChild(det);
+});
+
+// elevation profile: hilly polyline across the plan timeline
+const pts = [
+  [0,120],[45,95],[90,112],[135,70],[180,100],[225,55],[270,90],
+  [315,45],[360,85],[405,60],[450,100],[495,50],[540,80],
+  [585,40],[630,90],[675,58],[720,95],[765,42],[810,78],
+  [855,35],[900,70],[945,48],[1000,62]
+];
+const lineStr = pts.map(p=>p.join(",")).join(" ");
+const fillStr = "0,170 " + lineStr + " 1000,170";
+document.getElementById('profileLine').setAttribute('points', lineStr);
+document.getElementById('profileFill').setAttribute('points', fillStr);
+
+// position dot along the polyline based on elapsed fraction of plan
+const totalSpan = RACE_DATE - START_DATE;
+let frac = (today - START_DATE) / totalSpan;
+frac = Math.max(0, Math.min(1, frac));
+const targetX = frac * 1000;
+// find segment containing targetX
+let dotY = pts[pts.length-1][1];
+for(let i=0;i<pts.length-1;i++){
+  const [x1,y1] = pts[i], [x2,y2] = pts[i+1];
+  if(targetX >= x1 && targetX <= x2){
+    const t = (x2 === x1) ? 0 : (targetX - x1)/(x2 - x1);
+    dotY = y1 + t*(y2-y1);
+    break;
+  }
+}
+if(targetX <= pts[0][0]) dotY = pts[0][1];
+const dot = document.getElementById('profileDot');
+dot.setAttribute('cx', targetX);
+dot.setAttribute('cy', dotY);
+
+document.getElementById('profileNow').textContent = frac >= 1 ? "race day" : fmt(today);
+
+// generate a small branded home-screen icon at runtime (canvas -> apple-touch-icon)
+function buildIcon(){
+  const size = 180;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  // background
+  const r = 38;
+  ctx.fillStyle = '#28331F';
+  ctx.beginPath();
+  ctx.moveTo(r,0); ctx.arcTo(size,0,size,size,r); ctx.arcTo(size,size,0,size,r);
+  ctx.arcTo(0,size,0,0,r); ctx.arcTo(0,0,size,0,r); ctx.closePath(); ctx.fill();
+  // hill silhouette
+  ctx.fillStyle = '#A8451F';
+  ctx.beginPath();
+  ctx.moveTo(0,150);
+  ctx.lineTo(35,110); ctx.lineTo(60,130); ctx.lineTo(95,75);
+  ctx.lineTo(125,105); ctx.lineTo(155,60); ctx.lineTo(180,90);
+  ctx.lineTo(180,180); ctx.lineTo(0,180); ctx.closePath(); ctx.fill();
+  // sun dot
+  ctx.fillStyle = '#F6F7F0';
+  ctx.beginPath(); ctx.arc(135,55,12,0,Math.PI*2); ctx.fill();
+
+  const url = canvas.toDataURL('image/png');
+  let link = document.querySelector("link[rel='apple-touch-icon']");
+  if(!link){ link = document.createElement('link'); link.rel='apple-touch-icon'; document.head.appendChild(link); }
+  link.href = url;
+  let fav = document.querySelector("link[rel='icon']");
+  if(!fav){ fav = document.createElement('link'); fav.rel='icon'; document.head.appendChild(fav); }
+  fav.href = url;
+}
+buildIcon();
+</script>
+</body>
+</html>
